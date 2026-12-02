@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Ambient voice: the WebView's own getUserMedia needs this. The
+         AndroidSpeech bridge that used to be the reason is gone; the
+         permission is NOT — dropping it breaks "Adi, play X". -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- required="false" so the Play listing does not EXCLUDE mic-less devices.
+         Voice is an enhancement here, never a requirement: the app is fully
+         usable by touch. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!-- Google Play's Android TV/Google TV device filter checks these <uses-feature>
+         flags, NOT just the LEANBACK_LAUNCHER category — omitting them (or leaving
+         touchscreen "required") makes the store hide the app from TV devices even
+         though the APK installs and runs fine. A television has no touchscreen, so
+         leaving the default (required=true) is what silently excludes every TV. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Background audio. All three are REQUIRED and all three were missing:
+         the manifest declared FOREGROUND_SERVICE but had no <service> element
+         at all, so the permission did nothing.
+           - FOREGROUND_SERVICE_MEDIA_PLAYBACK is mandatory on API 34+; starting
+             the service without it throws SecurityException.
+           - POST_NOTIFICATIONS is a RUNTIME permission on API 33+. No
+             notification means no foreground service and no lock-screen
+             controls. Requested at first playback of a background-capable
+             track, not at launch, by AudioFocusPlugin.ensureNotifications().
+
+             That sentence used to be aspirational: it described a request
+             that DID NOT EXIST anywhere in the app, and neither did one for
+             RECORD_AUDIO — so on API 33+ there was no notification, no
+             foreground service and no lock-screen transport, and the
+             WebView's own microphone grant was a documented no-op. Both are
+             real now; a comment describing absent code is worse than none. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:hardwareAccelerated="true">
+
+        <!-- The LAUNCH theme (Android 12+ splash), which hands off to
+             AppTheme.NoActionBar via `postSplashScreenTheme`. This activity
+             previously inherited a PLATFORM theme
+             (@android:style/Theme.DeviceDefault.NoActionBar), so the app's own
+             themes were never applied at all: no splash screen, and the
+             transparent system-bar rules had no effect — which is why the
+             navigation bar kept painting a strip under the app's tab bar. -->
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:label="@string/app_name"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:screenOrientation="fullSensor"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Android TV / Google TV home-screen entry. WITHOUT this category the
+                 app is installable but INVISIBLE on the TV launcher — it would only
+                 appear on phones. Same requirement `hearqa-tv` documents. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+
+            <!-- OAuth return path. Google refuses to run its sign-in flow inside
+                 an embedded WebView, so the app bounces to the system browser
+                 and comes back through this custom scheme (also registered as a
+                 Cognito callback URL — see hearqa-terraform/auth/variables.tf). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.hearqa.music" android:host="oauthredirect" />
+            </intent-filter>
+
+            <!-- Deep links from music.hearqa.com. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="music.hearqa.com" />
+            </intent-filter>
+        </activity>
+
+        <!-- The service owns the ExoPlayer, which is what makes audio survive
+             the screen locking. See MusicPlaybackService.kt. -->
+        <service
+            android:name=".player.MusicPlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

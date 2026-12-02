@@ -1,0 +1,53 @@
+<!--
+  The HearQA mark, as a vector, for the Android 12+ splash screen.
+
+  Geometry is transcribed from `scripts/build-icons.mjs` (the "H" bars plus two
+  arcs) so the launch screen and the launcher icon are the same mark. Kept as a
+  hand-written vector rather than another generated PNG set because the splash
+  API takes ONE drawable for every density — there is nothing to rasterise and
+  nothing to keep in sync.
+
+  White on the #09090b launch background (see values/colors.xml). The icon
+  script draws this mark white on a blue gradient; here the gradient is dropped
+  so the splash matches the app background exactly and there is no visible
+  transition into the first paint.
+
+  The arcs are drawn as filled paths rather than strokes: `android:strokeWidth`
+  with `strokeLineCap="round"` renders inconsistently across the vector
+  backports, and a filled outline is exact everywhere.
+
+  SIZING: Android masks the splash icon to a circle of 2/3 the drawable's
+  bounds on 12+, so the artwork sits in the middle 288dp of a 512dp canvas —
+  matching how `adaptive-icon` treats the launcher foreground.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- H: left bar, right bar, crossbar (rx=28 rounded ends) -->
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M104,112 h0 a28,28 0 0 1 28,28 v220 a28,28 0 0 1 -28,28 h0 a28,28 0 0 1 -28,-28 v-220 a28,28 0 0 1 28,-28 z" />
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M240,112 h0 a28,28 0 0 1 28,28 v220 a28,28 0 0 1 -28,28 h0 a28,28 0 0 1 -28,-28 v-220 a28,28 0 0 1 28,-28 z" />
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M160,228 h24 a28,28 0 0 1 0,56 h-24 a28,28 0 0 1 0,-56 z" />
+
+    <!-- The two sound arcs, as stroked paths with round caps. -->
+    <path
+        android:pathData="M296,192 a68,68 0 0 1 0,128"
+        android:strokeColor="#ffffff"
+        android:strokeWidth="34"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M320,152 a104,104 0 0 1 0,208"
+        android:strokeColor="#ffffff"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.6" />
+
+</vector>

@@ -1,0 +1,385 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Global styles.
+ *
+ * Deliberately small — design decisions live in `src/ui/tokens.ts`, not here.
+ * The previous version defined a `.glass-card` / `.glass-pill` utility set and
+ * a CSS-variable palette that NO component referenced (every component inlined
+ * `bg-zinc-900/60 backdrop-blur-md` instead), so all of it was dead weight.
+ */
+
+@layer base {
+  :root {
+    /* HOW MUCH OF THE BOTTOM IS COVERED BY FIXED CHROME.
+     *
+     * Composed from two MEASURED heights, published by the components that
+     * own them via ResizeObserver — `TabBar` sets `--music-tabbar-h`,
+     * `NowPlayingBar` sets `--music-miniplayer-h` (and 0 when hidden).
+     *
+     * Every screen used to hardcode `pb-40` (160px), a guess at
+     * "tab bar + mini-player + margin". It was wrong in both directions:
+     * 160px of dead space above the tab bar when nothing was playing, and a
+     * coincidence when something was — the real total varies with
+     * `env(safe-area-inset-bottom)` (0 on desktop, ~34px on a notched phone),
+     * with text scaling, and with whether the mini-player exists at all.
+     *
+     * The fallbacks reproduce the old phone-sized rendering, so a browser
+     * without ResizeObserver degrades to previous behaviour, never to zero.
+     */
+    /*
+     * THE BOTTOM SYSTEM INSET, whichever platform can report it.
+     *
+     * `env(safe-area-inset-bottom)` alone is NOT enough on Android. Chromium
+     * fills those values from a DISPLAY CUTOUT only — never from the
+     * navigation bar — so on a phone with 3-button navigation it reports 0
+     * while a 135px bar sits over the app. Measured on a Galaxy S23 FE
+     * (Android 16): nav bar y=2205..2340, `env(safe-area-inset-bottom)` = 0.
+     * That is why the system bar kept appearing as a second tab bar under the
+     * app's own, through three attempted fixes.
+     *
+     * `--android-inset-bottom` is published by MainActivity's
+     * `setOnApplyWindowInsetsListener`, which reads the REAL inset. It is
+     * unset on the web, where `env()` is correct and this falls back to it.
+     * `max()` rather than a choice, so whichever platform knows the answer
+     * wins and neither has to detect the other.
+     */
+    --safe-bottom: max(env(safe-area-inset-bottom), var(--android-inset-bottom, 0px));
+    /*
+     * THE SAME PROBLEM AT THE TOP EDGE, and it was left unfixed when the
+     * bottom one was solved. `MainActivity` publishes `--android-inset-top`
+     * from the real window insets, but the sticky header asked only for
+     * `env(safe-area-inset-top)` — which Chromium fills from the display
+     * CUTOUT, not the status bar. On a phone with no cutout that is 0, so the
+     * header drew underneath the clock and the status icons.
+     *
+     * Measured on an SM-S711B (2026-08-12): the ambient mic button reported
+     * `offered=true` and rendered, but sat behind the status-bar icons in the
+     * top-right and could not be seen or tapped. It looked exactly like a
+     * missing feature.
+     */
+    --safe-top: max(env(safe-area-inset-top), var(--android-inset-top, 0px));
+    /*
+     * The same inset with a comfortable minimum, for full-screen surfaces
+     * whose controls sit at the very bottom (the maximized player). Defined
+     * here rather than as `pb-[max(1.5rem,var(--safe-bottom))]` in the JSX:
+     * that arbitrary value nests a comma inside `max()` inside brackets, and
+     * Tailwind emitted nothing for it — the class silently did not exist and
+     * the transport controls kept overlapping the navigation bar.
+     */
+    --safe-bottom-floored: max(1.5rem, var(--safe-bottom));
+
+    --music-bottom-clearance: calc(
+      var(--music-tabbar-h, 64px) + var(--music-miniplayer-h, 72px) + 1.5rem
+    );
+  }
+
+  /* THE D-PAD FOCUS RING.
+   *
+   * `:focus-visible` handles the browser cases and is Baseline since 2022, but
+   * the spatial engine moves focus itself, so the focused element is marked
+   * with `data-spatial-focused` and styled here.
+   *
+   * Deliberately LARGER than the web ring: a television is viewed from three
+   * metres, and WCAG 2.2 SC 2.4.13 asks for at least a 2px perimeter at >=3:1
+   * contrast. The scale-up is the tvOS convention — the focused item lifting
+   * toward the viewer is what makes the position readable at a glance.
+   */
+  [data-spatial-focused] {
+    outline: 3px solid rgb(129 140 248);
+    outline-offset: 3px;
+    /* `position: relative` + z-index so the ring and the scale paint OVER the
+     * neighbouring card rather than being clipped by it — the sibling later in
+     * the DOM would otherwise eat the right edge. */
+    position: relative;
+    z-index: 1;
+    transform: scale(1.04);
+    transition: transform 120ms ease-out;
+  }
+
+  html {
+    /* Prevent iOS text-size auto-inflation in landscape. */
+    -webkit-text-size-adjust: 100%;
+
+    /* WCAG 2.2 SC 2.4.11 "Focus Not Obscured (Minimum)", Level AA.
+     *
+     * The Understanding document names sticky player bars as the textbook
+     * failure of this criterion, and this app has one: the mini-player is
+     * `fixed` above the tab bar, so keyboard-focusing the last row of a
+     * scrolled list scrolls it to the viewport bottom — UNDERNEATH the player,
+     * where the user cannot see what they just focused.
+     *
+     * `scroll-padding-bottom` tells the browser's scroll-into-view (the one
+     * that runs on focus, which we never call ourselves) to stop short by the
+     * height of the chrome. The same variable the layout already uses, so the
+     * two can never disagree. Partial obscuring is permitted at AA; total is
+     * not, and this is the total case.
+     *
+     * On `html` rather than a component so it covers every scroll container
+     * that inherits it — including screens added later.
+     */
+    scroll-padding-bottom: var(--music-bottom-clearance);
+    /* The header is sticky too; the mirror case for Shift+Tab moving upward. */
+    scroll-padding-top: var(--music-header-h, 56px);
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    /* NOT `overflow: hidden` and NOT `user-select: none`. The old app set both
+       globally, which broke page scrolling on short viewports and made every
+       track title unselectable — including for assistive tooling. */
+    overscroll-behavior-y: none;
+  }
+
+  /* Respect a user's reduced-motion preference. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * THE MICROPHONE LEVEL INDICATOR.
+   *
+   * Driven by `--mic-level` (0..1), written directly by `MicOrb` from real RMS
+   * amplitude. Everything here animates `transform` and `opacity` ONLY — both
+   * composited on the GPU — so a 10Hz update never triggers layout or paint.
+   * Animating width/height or box-shadow instead is the usual mistake and
+   * produces exactly the lag this indicator exists to disprove.
+   */
+  /*
+   * NO `transition` ON THESE. This is not a style preference — it is a
+   * Chromium behaviour that silently broke the entire indicator, caught only
+   * by driving the real CSS in a real browser.
+   *
+   * A `transition` on a `transform` whose value comes from an UNREGISTERED
+   * custom property never interpolates: the element sticks at its starting
+   * value forever. Verified directly — identical elements, one with
+   * `transition: none` rendering `scale(1.55)` at full level, the other
+   * frozen at `scale(1)` no matter what `--mic-level` was set to. Every unit
+   * test still passed, because the level was being computed perfectly and
+   * simply never reaching the screen. (Registering the property with
+   * `@property` was tried and does NOT fix it.)
+   *
+   * The transition is redundant anyway: `micLevel.ts` already applies proper
+   * meter ballistics — ~50ms attack, ~250ms release — before the value ever
+   * gets here, so a CSS transition on top would be double-smoothing and would
+   * add lag to a signal whose entire job is to feel immediate.
+   */
+  .mic-orb {
+    /* A gentle squeeze at speech level. Kept small: the ring is the signal,
+       and a jumping icon is harder to read, not easier. */
+    transform: scale(calc(1 + var(--mic-level, 0) * 0.06));
+  }
+
+
+  /*
+   * THE THINKING RING — a determinate-looking sweep for an indeterminate wait.
+   *
+   * WHY IT EXISTS. The wait between "you stopped speaking" and "music plays"
+   * was measured at up to 14 seconds on a real device, and it was represented
+   * by a STATIC icon. Reported as "no good spinner or loading experience" and,
+   * more damningly, "nothing happened for many seconds... i had gave up".
+   *
+   * A slow continuous sweep rather than a fast spinner: a fast spinner implies
+   * an imminent answer and grows insulting as the seconds pass, while a calm
+   * rotation reads as sustained work. It also cannot stall — the animation is
+   * driven by the compositor, so it keeps moving even if the main thread is
+   * busy, which is exactly when a user most needs to see that the app is alive.
+   */
+
+  /*
+   * THINKING DOTS. Three staggered pulses — the universally-read "working on
+   * it" idiom, and crucially NOT a microphone.
+   *
+   * The states used to differ only in colour (green circle vs violet circle),
+   * which reads as the same thing in a slightly different mood: "thinking is
+   * too similar to listening, hard to say the difference". Changing the ICON
+   * and the MOTION makes them different at a glance, without relying on the
+   * viewer knowing a colour code.
+   */
+  .voice-dot {
+    animation: voice-dot-pulse 1.2s ease-in-out infinite;
+  }
+  .voice-dot-2 { animation-delay: 0.2s; }
+  .voice-dot-3 { animation-delay: 0.4s; }
+
+  @keyframes voice-dot-pulse {
+    0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* Keep the signal, drop the travel — opacity alone still reads as active work. */
+    .voice-dot {
+      animation: voice-dot-fade 1.2s ease-in-out infinite !important;
+    }
+    @keyframes voice-dot-fade {
+      0%, 80%, 100% { opacity: 0.3; }
+      40% { opacity: 1; }
+    }
+  }
+
+  .voice-thinking-ring {
+    border: 3px solid rgb(139 92 246 / 0.25);
+    border-top-color: rgb(139 92 246 / 0.95);
+    animation: voice-thinking-spin 1.4s linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes voice-thinking-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /*
+   * Reduced motion: keep the SIGNAL, drop the rotation. A pulsing opacity still
+   * says "working" without the vestibular trigger — the common over-correction
+   * is to remove the indicator entirely, which leaves exactly the frozen-app
+   * impression this element exists to prevent.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .voice-thinking-ring {
+      animation: voice-thinking-fade 1.6s ease-in-out infinite !important;
+    }
+    @keyframes voice-thinking-fade {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+  }
+
+  .mic-orb-ring {
+    background: rgb(99 102 241 / 0.28);
+    /* Grows from the button edge outward with the voice. */
+    transform: scale(calc(1 + var(--mic-level, 0) * 0.55));
+    opacity: calc(0.25 + var(--mic-level, 0) * 0.75);
+    will-change: transform, opacity;
+  }
+
+  /*
+   * REDUCED MOTION KEEPS THE SIGNAL.
+   *
+   * The global reset above sets `transition-duration: 0.01ms !important` on
+   * everything, which would freeze this ring at whatever value it happened to
+   * hold — a dead indicator on a live microphone.
+   *
+   * The common over-correction is to remove the feedback entirely. That strips
+   * the "I can hear you" cue from precisely the people most likely to depend
+   * on it. So: no SCALING (the vestibular trigger), but opacity still tracks
+   * the voice, and it still updates continuously.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .mic-orb {
+      transform: none;
+    }
+    .mic-orb-ring {
+      /* Fixed geometry — scale is the vestibular trigger, opacity is not. */
+      transform: scale(1.35);
+      /* The signal survives, carried entirely by opacity. No transition, for
+         the same Chromium reason as above: it would freeze this at its
+         starting value and leave a dead indicator on a live microphone —
+         strictly worse than the "no feedback" this branch exists to avoid. */
+      opacity: calc(0.15 + var(--mic-level, 0) * 0.85);
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgb(9 9 11 / 0.5);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(63 63 70 / 0.8);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(99 102 241 / 0.8);
+  }
+}
+
+/* ─────────────────────────────────────────────────── surfaces that appear
+ *
+ * ONE VOCABULARY FOR EVERY LAYER THAT OPENS OVER THE APP: the voice overlay,
+ * the track menu, the playlist picker, the queue sheet. Before this each one
+ * hard-cut into existence on a single frame, and the codebase had already
+ * discovered the cost — `VoiceOverlay` carries a 900ms `DONE_DWELL_MS` hold
+ * with the comment "disappearing instantly reads as a flicker", which is a
+ * timer standing in for the transition that did not exist.
+ *
+ * `transform` AND `opacity` ONLY. Both are composited on the GPU; animating
+ * height or width instead forces layout on every frame, which is the lag this
+ * is meant to avoid (the same rule the `.mic-orb` comment above records).
+ *
+ * NO CUSTOM PROPERTIES IN THESE TRANSFORMS. An unregistered custom property
+ * inside a transitioned `transform` never interpolates in Chromium — that bug
+ * cost this file a long comment and a frozen amplitude ring. These are static
+ * keyframes for exactly that reason.
+ */
+@layer utilities {
+  .enter-scrim {
+    animation: hq-fade-in 160ms ease-out both;
+  }
+
+  .enter-sheet {
+    animation: hq-sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-pop {
+    animation: hq-pop-in 150ms ease-out both;
+  }
+
+  @keyframes hq-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes hq-sheet-up {
+    from { opacity: 0; transform: translateY(12%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes hq-pop-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* SUBSTITUTE, DON'T DELETE. The global reduced-motion block above pins every
+   * animation to 0.01ms, which would make a sheet snap into place with no
+   * transition at all — the flicker problem again, for the people least able to
+   * tolerate it. The existing voice keyframes handle this the same way: they
+   * keep the opacity and drop the travel. Reduced motion means less MOVEMENT,
+   * not less information. */
+  @media (prefers-reduced-motion: reduce) {
+    .enter-sheet,
+    .enter-pop,
+    .enter-scrim {
+      animation: hq-fade-in 120ms ease-out both !important;
+    }
+  }
+
+  /* PRESS FEEDBACK, which four components have been asking for.
+   * `press-scale` was applied in `AmbientMicButton`, `HomeScreen` and
+   * `SignInScreen` (twice) and defined NOWHERE — Tailwind emitted no rule
+   * because no rule existed, so every one of those buttons silently had no
+   * press state at all. */
+  .press-scale {
+    transition: transform 90ms ease-out;
+  }
+
+  .press-scale:active {
+    transform: scale(0.97);
+  }
+}

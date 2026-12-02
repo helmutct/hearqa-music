@@ -1,0 +1,15 @@
+{
+	"appId": "com.hearqa.music",
+	"appName": "HearQA Music",
+	"webDir": "dist-web",
+	"server": {
+		"hostname": "music.hearqa.com",
+		"androidScheme": "https",
+		"allowNavigation": [
+			"hearqa.com"
+		]
+	},
+	"android": {
+		"backgroundColor": "#09090b"
+	}
+}

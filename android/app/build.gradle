@@ -1,0 +1,126 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.hearqa.music"
+    compileSdk = 36
+    defaultConfig {
+        applicationId "com.hearqa.music"
+        minSdk = 24
+        targetSdk = 36
+        versionCode 16
+        versionName "1.15"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            // Read from android/keystore.properties, gitignored along with the
+            // .jks. The keystore IS the app's identity: Android refuses an
+            // update signed by a different key, so committing it would let
+            // anyone ship a malicious update, and losing it strands every
+            // existing install with no upgrade path.
+            //
+            // Absent on a fresh clone and in CI, which must NOT break the debug
+            // build — `assembleDebug` has to keep working for anyone who has
+            // not been given the signing material.
+            def props = file('../keystore.properties')
+            if (props.exists()) {
+                def p = new Properties()
+                props.withInputStream { p.load(it) }
+                storeFile file('hearqa-music-release.jks')
+                storePassword p['HEARQA_MUSIC_KEYSTORE_PASSWORD']
+                keyAlias 'hearqa-music'
+                keyPassword p['HEARQA_MUSIC_KEYSTORE_PASSWORD']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Only when the material is present — otherwise Gradle fails the
+            // whole configuration phase, taking the debug build down with it.
+            if (file('../keystore.properties').exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    // Kotlin must target the SAME JVM version as Java, or the build fails with
+    // "Inconsistent JVM-target compatibility". Capacitor generates
+    // sourceCompatibility/targetCompatibility into app/capacitor.build.gradle,
+    // and that file is REGENERATED on every `cap sync` — so pinning Kotlin here
+    // (rather than editing the generated file) is what survives the next sync.
+    //
+    // Keep this in step with the generated file: Capacitor 6 emitted 17,
+    // Capacitor 8 emits 21. If a future `cap sync` changes it again, this line
+    // must move too or the build fails with the mismatch error above.
+    //
+    // AGP 9 has Kotlin support built in and removed the old `kotlinOptions`
+    // block; `kotlin { compilerOptions }` is its replacement. This pins the
+    // BYTECODE target, which is independent of the JDK running the build (25) —
+    // separate settings, and only this one has to match Java.
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+
+    // Media3 for background audio. The service — not the Activity — owns the
+    // player, which is the ONLY way audio survives the screen locking; a
+    // WebView-hosted <audio>/iframe is suspended the moment the app
+    // backgrounds. See player/MusicPlaybackService.kt.
+    implementation "androidx.media3:media3-exoplayer:1.4.1"
+    // media3-session is what renders the lock-screen / notification transport
+    // controls and routes Bluetooth + headset buttons. Without it there is a
+    // player but no way for the OS to drive it.
+    implementation "androidx.media3:media3-session:1.4.1"
+    implementation "androidx.media3:media3-datasource:1.4.1"
+    // HLS: some licensed catalogues serve adaptive audio rather than a plain
+    // file. DASH is deliberately omitted — no music provider we use emits it.
+    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.3.20"
+
+    // Deliberately NOT included, all inherited from the hearqa-tv copy-paste:
+    //   media3-ui                 — video surface rendering; this app has no video.
+    //   media3-exoplayer-dash     — no music source emits DASH.
+    //   media3-datasource-okhttp  } together these existed only to install a
+    //   okhttp                    } trust-all X509TrustManager for user-supplied
+    // IPTV origins with self-signed certs. Jamendo / Internet Archive /
+    // LibriVox all serve valid TLS, and shipping a permissive trust manager in
+    // a consumer music app is a security finding waiting to happen.
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

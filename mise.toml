@@ -1,0 +1,20 @@
+# Toolchain pins.
+#
+# JDK 25 matches hearqa-api (hearqa-api/mise.toml), so the monorepo needs ONE
+# JDK rather than two. Verified: `./gradlew :app:assembleDebug` succeeds on 25
+# for both this app and hearqa-tv.
+#
+# Mise shims on PATH do NOT override Gradle's own JDK resolution, so JAVA_HOME
+# must be set explicitly when invoking gradlew:
+#
+#   JAVA_HOME="$(mise where java@25.0.2)" ./gradlew :app:assembleDebug
+#
+# If a build reports "Unsupported class file major version", the JDK is NEWER
+# than Gradle supports; if it reports "invalid source release", it is OLDER
+# than the target. Both mean JAVA_HOME is pointing somewhere unintended.
+[tools]
+java = "25.0.2"
+
+[env]
+ANDROID_HOME = "/opt/homebrew/share/android-commandlinetools"
+ANDROID_SDK_ROOT = "/opt/homebrew/share/android-commandlinetools"

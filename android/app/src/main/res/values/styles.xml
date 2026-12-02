@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+
+        <!-- EDGE-TO-EDGE, WITH THE SYSTEM BARS OUT OF THE WAY.
+             targetSdk 36 (Android 15+) forces edge-to-edge: the app draws
+             BEHIND the status and navigation bars and can no longer opt out.
+             Without declaring them transparent they keep their default
+             scrim/background, so the navigation bar rendered as a visible
+             strip below the app's own tab bar — a band of foreign chrome in
+             the middle of the app's own dark UI.
+             The web layer already reserves the space correctly
+             (`env(safe-area-inset-bottom)` in TabBar, the music-bottom-clearance variable
+             in global.css), so nothing is hidden by this — only the colour
+             changes, letting the app's near-black background show through. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Android 10+ removes the system-drawn scrim behind a transparent
+             nav bar; without this the platform re-adds a translucent grey. -->
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <!-- The app is dark, so the bar ICONS must be light. The defaults are
+             dark-on-light and would be invisible on #09090b. -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+
+    <!--
+      THE ANDROID 12+ SPLASH SCREEN, matching hearqa-karaoke.
+
+      This theme previously set `android:windowBackground` directly and never
+      declared a splash icon, so the app had no splash at all — just a flash of
+      Capacitor's stock WHITE `splash.png` before the WebView's first paint.
+
+      `postSplashScreenTheme` is the load-bearing line and its absence was a
+      second bug: without it the activity NEVER moves to AppTheme.NoActionBar,
+      so every attribute declared there — including the transparent system bars
+      — was dead. That is why the navigation bar kept rendering as a strip
+      below the app's own tab bar.
+    -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splashBackground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

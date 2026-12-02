@@ -1,0 +1,9 @@
+
+# Release signing material. NEVER commit these.
+#
+# The keystore IS the app's identity: Android refuses an update signed by a
+# different key, so leaking it lets someone ship a malicious update and losing
+# it strands the app with no upgrade path. Backed up to AWS Secrets Manager
+# (hearqa/android-music-keystore) — see hearqa-music/RELEASE.md.
+*.jks
+keystore.properties

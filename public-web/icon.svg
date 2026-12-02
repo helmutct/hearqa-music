@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512" fill="none" role="img" aria-label="HearQA Music">
+  <!-- THE REAL HEARQA MARK. This file previously held an invented five-bar
+       sound wave on an indigo/purple gradient, which matched no other HearQA
+       surface. Transcribed from hearqa-website/public/favicon.svg. -->
+  <defs>
+    <linearGradient id="iconBg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="url(#iconBg)"/>
+  <rect x="7.5625" y="6" width="3.8125" height="20" rx="1.90625" fill="white"/>
+  <rect x="16.75" y="6" width="3.8125" height="20" rx="1.90625" fill="white"/>
+  <rect x="11.375" y="14" width="5.375" height="4" rx="2" fill="white"/>
+  <path d="M22.5625 11.5a5.5 5.5 0 0 1 0 9" stroke="white" stroke-width="2.375" stroke-linecap="round" fill="none"/>
+  <path d="M25.5625 9a9 9 0 0 1 0 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.55"/>
+</svg>

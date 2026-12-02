@@ -1,0 +1,59 @@
+{
+  "name": "hearqa-music",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "description": "HearQA Music — standalone music app (web PWA at music.hearqa.com + Android APK)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:web": "vite --config vite.web.config.ts",
+    "check-i18n": "node scripts/check-i18n.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/check-i18n.mjs && node scripts/check-shared-drift.mjs && tsc --noEmit && npm run lint && npm run test:unit && vite build",
+    "build:web": "node scripts/check-i18n.mjs && node scripts/check-shared-drift.mjs && tsc --noEmit && npm run lint && npm run test:unit && vite build --config vite.web.config.ts",
+    "deploy:web": "npm run build:web && bash scripts/deploy-web.sh",
+    "preview": "vite preview",
+    "cap:sync": "npm run build:web && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "test:unit": "tsx --test \"src/**/*.test.ts\"",
+    "lint": "eslint .",
+    "check-drift": "node scripts/check-shared-drift.mjs",
+    "test:devices": "npm run build:web && node scripts/device-harness.mjs",
+    "sync:android": "node scripts/sync-android.mjs",
+    "verify:apk": "node scripts/verify-apk.mjs",
+    "build:apk": "npm run build:web && npx cap sync android && node scripts/sync-android.mjs && cd android && ./gradlew assembleRelease && cd .. && npm run verify:apk"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/app": "^8.1.1",
+    "@capacitor/core": "^8.5.0",
+    "@noriginmedia/norigin-spatial-navigation": "^3.3.0",
+    "lucide-react": "^0.460.0",
+    "onnxruntime-web": "^1.27.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^10.8.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fake-indexeddb": "^6.2.8",
+    "postcss": "^8.4.49",
+    "sharp": "^0.35.4",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.4",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.66.0",
+    "vite": "^5.4.11"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}

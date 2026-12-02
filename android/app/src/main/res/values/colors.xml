@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      The launch background.
+
+      Capacitor ships a stock `splash.png` that is pure #ffffff, byte-identical
+      across hearqa-tv, hearqa-music and hearqa-karaoke — so none of them was
+      ever branded. The web app paints on #09090b (the same value
+      capacitor.config.ts sets as `backgroundColor`), so every cold start
+      flashed WHITE for the ~1s before the WebView's first paint.
+
+      Matching the web background exactly is the whole fix: there is no visible
+      transition when the two are the same colour.
+    -->
+    <color name="splashBackground">#09090b</color>
+
+</resources>
