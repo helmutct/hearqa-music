@@ -226,14 +226,14 @@ test('the client knows about other_request at all', () => {
 });
 
 test('the ask endpoint the client posts to is the one the server serves', () => {
-  const router = readFileSync(
-    new URL('../../../../hearqa-ai/src/hearqa_ai/voice/router.py', import.meta.url),
-    'utf8',
-  );
-  // A path typo here is a 404 the user experiences as "voice does nothing" —
-  // indistinguishable from the original bug.
+  // Um erro de digitação no caminho é um 404 que o usuário sente como "a voz
+  // não faz nada" — indistinguível do bug original. A rota vem do CONTRATO,
+  // não de um `readFileSync` no router do irmão.
   assert.match(API, /'\/v1\/voice\/ask'/);
-  assert.match(router, /@router\.post\(\s*["']\/ask["']/);
+  assert.ok(
+    CONTRATO.voz.rotas.includes('/ask'),
+    `o servidor não serve mais /ask (serve: ${CONTRATO.voz.rotas.join(', ')})`,
+  );
 });
 
 /*
