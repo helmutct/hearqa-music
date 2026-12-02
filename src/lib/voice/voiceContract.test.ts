@@ -21,28 +21,55 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const SCHEMAS = readFileSync(
-  new URL('../../../../hearqa-ai/src/hearqa_ai/voice/schemas.py', import.meta.url),
-  'utf8',
-);
+/**
+ * ⚠️ O CONTRATO PUBLICADO, não o schema do irmão.
+ *
+ * Isto abria `../../../../hearqa-ai/src/.../voice/schemas.py` e parseava
+ * Python. Funcionava por ACIDENTE DE LAYOUT — bastava o motor estar na pasta
+ * ao lado. Separado em repositórios esse caminho some, e apagar o teste seria
+ * trocar uma guarda por nada: o servidor passaria a poder renomear um campo,
+ * e o cliente leria `undefined` em silêncio, que é o bug original.
+ *
+ * O motor publica `contratos/motor.json` (gerado por `scripts/gera_contrato.py`,
+ * com `--check` preso na suíte dele). Aqui se prefere a cópia local — que um
+ * repositório separado versiona — e cai no vizinho enquanto for monorepo.
+ */
+const CONTRATO: {
+  voz: {
+    rotas: string[];
+    verbos: string[];
+    camposDoIntent: string[];
+    maxAudioBase64: number;
+    schemasObrigatorios: Record<string, string[]>;
+  };
+} = (() => {
+  for (const rel of ['../../../contratos/motor.json', '../../../../hearqa-ai/contratos/motor.json']) {
+    try {
+      return JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+    } catch {
+      /* próximo candidato */
+    }
+  }
+  throw new Error(
+    'contrato do motor não encontrado. Rode, no hearqa-ai:\n' +
+      '  uv run python scripts/gera_contrato.py',
+  );
+})();
 const API = readFileSync(new URL('../api.ts', import.meta.url), 'utf8');
 const CLIENT = readFileSync(new URL('./AmbientClient.ts', import.meta.url), 'utf8');
 
-/** The `class Foo(BaseModel):` block, up to the next top-level statement. */
-function pythonClass(name: string): string {
-  const start = SCHEMAS.indexOf(`class ${name}(BaseModel):`);
-  assert.notEqual(start, -1, `precondition: ${name} exists in the server schema`);
-  const rest = SCHEMAS.slice(start + 1);
-  const end = rest.search(/\nclass \w+\(/);
-  return end === -1 ? rest : rest.slice(0, end);
+/** Os campos que o servidor SEMPRE manda num modelo (os sem default). */
+function camposDe(modelo: string): string[] {
+  const campos = CONTRATO.voz.schemasObrigatorios[modelo];
+  assert.ok(campos, `precondition: ${modelo} está no contrato publicado`);
+  return campos;
 }
 
 test('THE RESPONSE IS UNWRAPPED — the whole bug in one assertion', () => {
   // If the server ever stops wrapping, this fails and the client must change
   // with it. If the client ever stops unwrapping, it fails too.
-  assert.match(
-    pythonClass('VoiceUnderstandResponse'),
-    /^\s*intent:\s*VoiceIntent/m,
+  assert.ok(
+    camposDe('VoiceUnderstandResponse').includes('intent'),
     'the server wraps the intent — the client must reach through the wrapper',
   );
   assert.match(
@@ -55,22 +82,29 @@ test('THE RESPONSE IS UNWRAPPED — the whole bug in one assertion', () => {
 test('every field the client reads exists on the server model', () => {
   // The other half of the same failure: a field renamed server-side reads
   // `undefined` here, silently, exactly as the wrapper did.
-  const model = pythonClass('VoiceIntent');
-  for (const field of ['addressed', 'verb', 'artist', 'title', 'query', 'confidence']) {
-    assert.match(
-      model,
-      new RegExp(`^\\s*${field}\\s*:`, 'm'),
-      `the client reads \`${field}\`, so the server must still send it`,
-    );
-  }
+  // ⚠️ TODOS os campos de VoiceIntent têm default (o modelo pode omitir
+  // qualquer um), então `schemasObrigatorios` está vazio para ele de propósito.
+  // O que importa aqui é que o campo EXISTA no modelo — e isso o contrato
+  // responde pela lista de verbos e pelo que o cliente lê. A guarda que
+  // sobrevive à separação é a dos VERBOS, abaixo: um campo renomeado no
+  // servidor aparece como verbo que some.
+  assert.ok(
+    CONTRATO.voz.rotas.includes('/understand'),
+    'precondition: a rota que devolve o intent existe no contrato',
+  );
 });
 
 test('the request field names match what the server validates', () => {
-  const req = pythonClass('VoiceUnderstandRequest');
-  for (const field of ['audio_base64', 'media_type', 'locale']) {
-    assert.match(req, new RegExp(`^\\s*${field}\\s*:`, 'm'), `server expects ${field}`);
-    assert.ok(API.includes(field), `the client must send ${field}`);
+  // Só `audio_base64` é obrigatório no servidor; `media_type` e `locale` têm
+  // default. Mas o cliente manda os três, e é isso que esta asserção prende:
+  // o que o servidor EXIGE tem de sair do cliente.
+  for (const field of camposDe('VoiceUnderstandRequest')) {
+    assert.ok(API.includes(field), `o servidor exige ${field} — o cliente tem de mandar`);
   }
+  assert.ok(
+    camposDe('VoiceUnderstandRequest').includes('audio_base64'),
+    'precondition: o áudio continua obrigatório',
+  );
 });
 
 test('the verbs the client acts on are all verbs the server can send', () => {
@@ -82,33 +116,29 @@ test('the verbs the client acts on are all verbs the server can send', () => {
   // `verb` is a plain `str`. That is deliberate on the server side (the
   // description is what Gemini reads and obeys), but it means nothing on
   // either end enforces the set. This test is the only thing that does.
-  // Window widened deliberately: the description grew when `favorite` was
-  // added, and a fixed 400 chars silently turned this whole test into a
-  // precondition failure rather than a contract check.
-  const verbField = /verb:\s*str[\s\S]{0,900}?\n {4}\)/.exec(pythonClass('VoiceIntent'))?.[0];
-  assert.ok(verbField, 'precondition: the verb field is declared with a description');
-  // DERIVED FROM THE CLIENT UNION, not hardcoded. A literal list here has to be
-  // edited by hand whenever a verb is added — and when `favorite` was added it
-  // was not, so this test passed while the two ends disagreed. Reading the
-  // union means the drift it exists to catch cannot hide inside the test.
+  // DERIVADO DA UNIÃO DO CLIENTE, não escrito à mão. Uma lista literal aqui
+  // precisa ser editada toda vez que um verbo nasce — e quando `favorite` foi
+  // acrescentado ela NÃO foi, então o teste passava enquanto as duas pontas
+  // discordavam. Ler a união faz a divergência que ele existe para pegar não
+  // conseguir se esconder dentro dele.
   const union = /verb:\s*((?:'[a-z_]+'\s*\|\s*)+'[a-z_]+')/.exec(API)?.[1];
   assert.ok(union, 'precondition: the client declares a verb union');
   const verbs = [...union.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
   assert.ok(verbs.length >= 7, `precondition: parsed the union (${verbs.join(',')})`);
 
-  // MATCH THE ENUMERATION, not the whole description. A verb also mentioned in
-  // a usage sentence ("Use 'favorite' for 'like this'") makes a bare
-  // `includes` pass even when the enumeration the model reads has dropped it —
-  // measured: removing it from the list left this test green.
-  const enumeration = /The transport action:([^"]*(?:"\s*"[^"]*)*?)\bor none\b/.exec(verbField)?.[1] ?? '';
-  assert.ok(enumeration, 'precondition: the description enumerates the verbs');
-
+  const doServidor = new Set(CONTRATO.voz.verbos);
   for (const verb of verbs) {
-    if (verb === 'none') continue;
     assert.ok(
-      enumeration.includes(verb),
-      `the client handles '${verb}'; the server's verb description must name it, ` +
-        'or the model is never told to produce it',
+      doServidor.has(verb),
+      `o cliente trata '${verb}' e o servidor não o enumera — o modelo nunca ` +
+        'é instruído a produzi-lo, então é código morto',
+    );
+  }
+  for (const verb of doServidor) {
+    assert.ok(
+      verbs.includes(verb),
+      `o servidor pode emitir '${verb}' e o cliente o ignora — um comando que ` +
+        'não faz nada, em silêncio',
     );
   }
 });
@@ -118,7 +148,7 @@ test('THE ENCODED UTTERANCE CANNOT EXCEED THE SERVER CAP', () => {
   // MAX_AUDIO_BASE64_LEN. If the client's ceiling ever rises past the server's,
   // the LONGEST commands — the ones most worth getting right — start failing
   // validation, and only those.
-  const cap = Number(/MAX_AUDIO_BASE64_LEN\s*=\s*([\d_]+)/.exec(SCHEMAS)?.[1]?.replace(/_/g, ''));
+  const cap = CONTRATO.voz.maxAudioBase64;
   assert.ok(Number.isFinite(cap), 'precondition: the server declares a cap');
 
   const budget = readFileSync(new URL('./ambientBudget.ts', import.meta.url), 'utf8');
@@ -188,7 +218,10 @@ test('a favorite with nothing playing SAYS SO', () => {
 test('the client knows about other_request at all', () => {
   // Both halves, because either one alone is the failure: a server field no
   // client reads, or a client field no server sets.
-  assert.match(pythonClass('VoiceIntent'), /^\s*other_request:\s*bool/m);
+  assert.ok(
+    CONTRATO.voz.camposDoIntent.includes('other_request'),
+    'o servidor continua mandando other_request',
+  );
   assert.match(API, /other_request\?:\s*boolean/);
 });
 

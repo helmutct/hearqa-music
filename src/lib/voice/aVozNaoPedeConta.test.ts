@@ -50,32 +50,40 @@ test('e não há mais botão de login pendurado no microfone', () => {
 });
 
 test('o SERVIDOR também não exige conta', () => {
-  // A outra metade da mesma porta. Lida do Python para que as duas não possam
-  // divergir em silêncio — é a mesma razão de `voiceContract.test.ts` ler o
-  // router de lá.
-  // ⚠️ SEM OS COMENTÁRIOS, e isto não é zelo: o comentário que explica o
-  // conserto CITA `Depends(get_user_sub)` para dizer que era assim antes.
-  // A primeira versão deste teste leu o arquivo cru e acusou o código certo —
-  // o `CLAUDE.md` do motor registra a mesma armadilha: *"o nome aparece no
-  // comentário antes de aparecer no código"*.
-  const bruto = readFileSync(
-    fileURLToPath(new URL('../../../../hearqa-ai/src/hearqa_ai/voice/router.py', import.meta.url)),
-    'utf8',
-  );
-  const router = bruto
-    .split('\n')
-    .filter((l) => !l.trim().startsWith('#'))
-    .join('\n');
-  // ⚠️ A ÂNCORA PRECISA DO FECHA-PARÊNTESES: `get_user_sub` é PREFIXO de
-  // `get_user_sub_or_anon`, então um teste sem ele acusa o código CERTO.
-  // (Errei exatamente assim ao escrever este arquivo.)
-  assert.ok(
-    !/Depends\(get_user_sub\s*\)/.test(router),
+  // A outra metade da mesma porta — lida do CONTRATO PUBLICADO pelo motor,
+  // para que as duas não possam divergir em silêncio.
+  //
+  // ⚠️ ISTO LIA O `router.py` DO IRMÃO pelo disco. Funcionava por acidente de
+  // layout, e some quando os repositórios se separam. O motor agora publica
+  // `exigeConta` em `contratos/motor.json` — derivado do router SEM os
+  // comentários, porque o comentário que explica o conserto CITA
+  // `Depends(get_user_sub)` ao dizer como era antes, e ler o arquivo cru
+  // acusava o código certo (o `CLAUDE.md` do motor registra a mesma
+  // armadilha: *"o nome aparece no comentário antes de aparecer no código"*).
+  const contrato = (() => {
+    for (const rel of [
+      '../../../contratos/motor.json',
+      '../../../../hearqa-ai/contratos/motor.json',
+    ]) {
+      try {
+        return JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+      } catch {
+        /* próximo candidato */
+      }
+    }
+    throw new Error(
+      'contrato do motor não encontrado. Rode, no hearqa-ai:\n' +
+        '  uv run python scripts/gera_contrato.py',
+    );
+  })();
+
+  assert.equal(
+    contrato.voz.exigeConta, false,
     'uma rota de voz voltou a exigir conta — `get_user_sub` levanta 401, e a '
       + 'palavra "Adi" para de funcionar inclusive dentro do APK',
   );
-  assert.match(
-    router, /get_user_sub_or_anon/,
-    'a rota deixou de resolver uma identidade anônima',
+  assert.ok(
+    contrato.voz.rotas.includes('/understand'),
+    'a rota de voz sumiu do contrato',
   );
 });
