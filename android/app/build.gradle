@@ -104,14 +104,18 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer-hls:1.4.1"
     implementation "org.jetbrains.kotlin:kotlin-stdlib:2.3.20"
 
-    // Deliberately NOT included, all inherited from the hearqa-tv copy-paste:
+    // Deliberately NOT included, all inherited from the copy-paste this
+    // module started as:
     //   media3-ui                 — video surface rendering; this app has no video.
     //   media3-exoplayer-dash     — no music source emits DASH.
     //   media3-datasource-okhttp  } together these existed only to install a
-    //   okhttp                    } trust-all X509TrustManager for user-supplied
-    // IPTV origins with self-signed certs. Jamendo / Internet Archive /
-    // LibriVox all serve valid TLS, and shipping a permissive trust manager in
-    // a consumer music app is a security finding waiting to happen.
+    //   okhttp                    } trust-all X509TrustManager, so playback
+    // could reach hosts with self-signed certs. Nothing this app plays needs
+    // that: Jamendo / Internet Archive / LibriVox all serve valid TLS. A
+    // permissive trust manager is not scoped to one request — it disables
+    // certificate validation for every connection the player makes, so it is a
+    // security finding waiting to happen. If a source ever fails TLS, fix the
+    // source; do not re-add these.
 }
 
 apply from: 'capacitor.build.gradle'

@@ -2,8 +2,9 @@
  * PlayerHandle — the uniform control surface every playback engine exposes.
  *
  * Ported from `hearqa-website/src/features/home/player/PlayerHandle.ts`,
- * trimmed to what music needs (no multi-audio-track selection, no live-edge
- * seeking — both are IPTV concerns).
+ * trimmed to what music needs: no multi-audio-track selection and no live-edge
+ * seeking, because nothing this app plays has alternate audio tracks or a live
+ * edge. A track is a track, start to finish.
  *
  * The optional-callback design is the load-bearing part: `onEnded` /
  * `onTimeUpdate` / `onPlayingChange` exist because some engines REPLACE the

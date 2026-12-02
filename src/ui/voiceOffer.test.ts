@@ -1,10 +1,11 @@
 /**
  * The handoff to another app, as the user experiences it.
  *
- * MUSIC IS MUSIC; IPTV IS IPTV. Asked for a film, the music app must not play
- * it — the honest answer is to say where it lives and OFFER to open it. The
- * backend proposes an `open_app` action; these tests pin what the client does
- * with it, because an offer that renders nothing is the same as no offer.
+ * THIS APP PLAYS MUSIC AND ONLY MUSIC. Asked for something that belongs to
+ * another HearQA surface, it must not pretend to play it — the honest answer
+ * is to say where it lives and OFFER to open it. The backend proposes an
+ * `open_app` action naming the app and URL; these tests pin what the client
+ * does with it, because an offer that renders nothing is the same as no offer.
  */
 
 import assert from 'node:assert/strict';
@@ -52,9 +53,9 @@ test('it is a LINK, never an automatic navigation', () => {
 });
 
 test('the offer is cleared when a new command starts', () => {
-  // A stale "Open HearQA TV" button sitting under the next answer would be
-  // wrong about what was just asked — the same class of bug the notice/heard
-  // clearing already exists to prevent.
+  // A stale "open that other app" button sitting under the next answer would
+  // be wrong about what was just asked — the same class of bug the
+  // notice/heard clearing already exists to prevent.
   assert.match(HOOK, /heard: query \|\| null, error: null, notice: null, offer: null/);
 });
 

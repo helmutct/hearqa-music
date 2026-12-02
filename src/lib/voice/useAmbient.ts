@@ -50,10 +50,12 @@ export interface AmbientState {
   /**
    * An offer to open another app, when the ask belongs there.
    *
-   * MUSIC IS MUSIC; IPTV IS IPTV. Asked for a film, this app does not play it —
-   * it says where it lives and offers to open HearQA TV. Held as STATE rather
-   * than navigated immediately: the user decides, and on a voice surface they
-   * may not be looking at the screen when the answer arrives.
+   * THIS APP PLAYS MUSIC AND ONLY MUSIC. Asked for something that belongs to
+   * another HearQA surface, it does not pretend to play it — it says where the
+   * thing lives and offers to open that app. The server names the app and the
+   * URL (`shared/open_app.py`); nothing here hardcodes a destination. Held as
+   * STATE rather than navigated immediately: the user decides, and on a voice
+   * surface they may not be looking at the screen when the answer arrives.
    */
   offer: { label: string; url: string } | null;
   supported: boolean;

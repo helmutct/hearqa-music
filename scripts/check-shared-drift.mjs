@@ -1,18 +1,18 @@
 /**
- * Cross-app drift guard for the files three frontends each keep a copy of.
+ * Cross-app drift guard for the files each frontend keeps its own copy of.
  *
  * WHY COPIES AND NOT A SHARED PACKAGE
  * ===================================
- * `hearqa-music`, `hearqa-tv` and `hearqa-karaoke` are independent npm packages
- * with NO workspace. "Extract shared" therefore means creating one — a real
- * structural change to how all three build, install and release, not a file
- * move. That cost was weighed against the measured risk and rejected:
+ * `hearqa-music` and `hearqa-karaoke` are independent npm packages with NO
+ * workspace. "Extract shared" therefore means creating one — a real structural
+ * change to how each builds, installs and releases, not a file move. That cost
+ * was weighed against the measured risk and rejected:
  *
- *   webAuth.ts       3 copies, ~340 lines each
- *   check-i18n.mjs   3 copies, 97 lines each
+ *   webAuth.ts       one copy per app, ~340 lines each
+ *   check-i18n.mjs   one copy per app, 97 lines each
  *
  * The case for extracting `webAuth` was that it had ALREADY diverged on
- * security behaviour. Measured, it has not: all three run the identical PKCE
+ * security behaviour. Measured, it has not: every copy runs the identical PKCE
  * guard, `!verifier || !state || state !== expectedNonce`. The differences are
  * comment wording, formatting, and per-app constants that MUST differ (storage
  * keys, native redirect scheme). A shared module would have to take all of
@@ -24,15 +24,15 @@
  *
  * WHAT DRIFT ACTUALLY COST HERE (both real, both found by reading)
  * ===============================================================
- *   - `hearqa-karaoke` was forked from `hearqa-tv` and kept
- *     `com.hearqa.tv://oauthredirect` while its manifest registered
+ *   - `hearqa-karaoke` was forked from a sibling app and kept the SOURCE
+ *     app's `com.hearqa.<app>://oauthredirect` while its manifest registered
  *     `com.hearqa.karaoke`. Nothing failed to compile or run; Android routed
  *     the finished sign-in to whichever app owned the scheme, so with both
- *     installed the IPTV app took the session and karaoke could never sign in.
- *     Measured on a real device 2026-08-04.
- *   - The same fork left karaoke using TV's localStorage keys
- *     (`hearqa-tv-web-pkce-verifier`). Harmless only because the two are
- *     separate origins — a fact no reader can see from the file.
+ *     installed that other app took the session and karaoke could never sign
+ *     in. Measured on a real device 2026-08-04.
+ *   - The same fork left karaoke using the source app's localStorage keys.
+ *     Harmless only because the two are separate origins — a fact no reader
+ *     can see from the file.
  *
  * Both are per-app constants wearing another app's name. That is the shape
  * this guard checks, alongside the security invariant that must NOT vary.
@@ -48,7 +48,11 @@ import { dirname, join } from 'path';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
 
-const APPS = ['hearqa-music', 'hearqa-tv', 'hearqa-karaoke'];
+// Every app that keeps a copy of the files below. An app listed here but no
+// longer present is skipped by the `existsSync` guards rather than failing, so
+// this list is the one place to add the next fork — and to drop a retired app,
+// which is what keeps the final count honest.
+const APPS = ['hearqa-music', 'hearqa-karaoke'];
 
 const problems = [];
 
@@ -79,7 +83,7 @@ for (const app of APPS) {
 // The fork bugs above were both "another app's identifier survived the copy".
 // Checking the app's own name appears in its own constants catches the whole
 // class, including the next fork.
-const OWN_NAME = { 'hearqa-music': 'music', 'hearqa-tv': 'tv', 'hearqa-karaoke': 'karaoke' };
+const OWN_NAME = { 'hearqa-music': 'music', 'hearqa-karaoke': 'karaoke' };
 
 for (const app of APPS) {
   const file = join(repo, app, 'src', 'lib', 'webAuth.ts');
@@ -96,8 +100,8 @@ for (const app of APPS) {
       problems.push(
         `${app}/src/lib/webAuth.ts: ${konst} = '${value}' names ` +
           `'${foreign[0]}', not '${me}'. A constant carrying another app's ` +
-          `identity is how karaoke's Android sign-in was routed to the IPTV ` +
-          `app — it neither fails to compile nor throws at runtime.`,
+          `identity is how karaoke's Android sign-in was routed to a ` +
+          `DIFFERENT app — it neither fails to compile nor throws at runtime.`,
       );
     }
   }
@@ -105,11 +109,11 @@ for (const app of APPS) {
 
 // ── 3. The i18n guard must actually run in every app's build ────────────────
 //
-// The three copies of check-i18n.mjs are functionally identical (only the app
-// name in two strings differs), so they are genuine duplication — but the
+// The per-app copies of check-i18n.mjs are functionally identical (only the
+// app name in two strings differs), so they are genuine duplication — but the
 // thing worth guarding is not their text, it is that each build RUNS one.
-// `hearqa-music` shipped without a lint step and its build was the weakest of
-// the three; a locale guard that exists but is not wired is the same failure.
+// `hearqa-music` shipped without a lint step and had the weakest build of the
+// family; a locale guard that exists but is not wired is the same failure.
 for (const app of APPS) {
   const pkgPath = join(repo, app, 'package.json');
   if (!existsSync(pkgPath)) continue;
@@ -138,7 +142,8 @@ for (const app of APPS) {
 
 // ── The audio capture chain ────────────────────────────────────────────────
 //
-// A FOURTH copy exists now: the downsample AudioWorklet, shared between
+// One more duplicated file, outside the app family above: the downsample
+// AudioWorklet, shared between
 // `hearqa-website` (interview transcription) and `hearqa-music` (ambient
 // voice). Unlike `webAuth.ts`, this file has NO per-app constants — it is pure
 // DSP — so the correct assertion is stricter: byte equality.
@@ -230,21 +235,17 @@ for (const app of APPS.concat('hearqa-website')) {
 // ── N. Cada app tem uma IDENTIDADE VISUAL própria ───────────────────────────
 //
 // O DEFEITO QUE ISTO IMPEDE, relatado pelo fundador: "os logos estão todos
-// iguais, causa confusão". Medido nos ícones versionados antes da correção:
-//
-//     hearqa-tv/mipmap-xxxhdpi/ic_launcher.png   md5 c097e8c9
-//     hearqa-karaoke/…/ic_launcher.png           md5 c097e8c9   <- IDÊNTICO
-//
-// Na grade de uma TV, a 3 metros, os dois eram o mesmo quadrado azul. E o
-// `tv_banner.png` dos três JÁ estava diferenciado ("HearQA TV" / "Music" /
+// iguais, causa confusão". Medido nos ícones versionados antes da correção,
+// dois apps da família tinham o MESMO `ic_launcher.png` — md5 byte a byte
+// igual. Na grade de uma TV, a 3 metros, eram o mesmo quadrado azul. E o
+// `tv_banner.png` de cada um JÁ estava diferenciado ("HearQA Music" /
 // "Karaoke"), o que prova que a intenção existia e só o ícone ficou para trás.
 //
-// `brand-identity.mjs` é copiado nos três (mesma decisão que o resto deste
+// `brand-identity.mjs` é copiado em cada app (mesma decisão que o resto deste
 // arquivo documenta), então o risco é o simétrico: alguém copia de novo e leva
 // junto a identidade do app de origem. Esta regra torna isso um build vermelho.
 {
   const IDENTIDADES = {
-    'hearqa-tv': 'tv',
     'hearqa-music': 'music',
     'hearqa-karaoke': 'karaoke',
   };

@@ -293,10 +293,11 @@ export function VoiceOverlay({
           {(notice ? t(notice) : null) || textoDoErro || statusText}
         </p>
 
-        {/* MUSIC IS MUSIC; IPTV IS IPTV. Asked for a film, this app says where
-            it lives and offers to open it — a button the user chooses, never an
-            automatic jump. A plain <a>: the other app is a different origin, so
-            a client-side navigation would silently do nothing. */}
+        {/* THIS APP PLAYS MUSIC AND ONLY MUSIC. Asked for something that lives
+            on another HearQA surface, it says where that is and offers to open
+            it — a button the user chooses, never an automatic jump. A plain
+            <a>: the other app is a different origin, so a client-side
+            navigation would silently do nothing. */}
         {offer && (
           <a
             href={offer.url}

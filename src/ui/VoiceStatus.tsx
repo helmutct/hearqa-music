@@ -49,10 +49,11 @@ interface Props {
   /**
    * An offer to open a DIFFERENT app, when what was asked belongs there.
    *
-   * MUSIC IS MUSIC; IPTV IS IPTV. Asked for a film, this app must not play it —
-   * the honest answer is to name where it lives and let the user decide. A
-   * BUTTON and not an auto-navigation: being thrown into another app unasked is
-   * disorienting, and on a voice surface the user may not even be looking.
+   * THIS APP PLAYS MUSIC AND ONLY MUSIC. Asked for something that belongs to
+   * another HearQA surface, it must not pretend — the honest answer is to name
+   * where it lives and let the user decide. A BUTTON and not an
+   * auto-navigation: being thrown into another app unasked is disorienting,
+   * and on a voice surface the user may not even be looking.
    */
   offer?: { label: string; url: string } | null;
 }

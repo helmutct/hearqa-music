@@ -24,7 +24,7 @@ import com.google.common.util.concurrent.MoreExecutors
 /**
  * JS bridge to [MusicPlaybackService].
  *
- * Structurally modelled on hearqa-tv's `ExoPlayerPlugin`, but with everything
+ * Structurally modelled on a video `ExoPlayerPlugin`, but with everything
  * video stripped: no PlayerView, no display rect, no track selection, and no
  * permissive TrustManager (see the note in app/build.gradle).
  *
