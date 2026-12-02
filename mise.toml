@@ -1,8 +1,7 @@
 # Toolchain pins.
 #
-# JDK 25 matches hearqa-api (hearqa-api/mise.toml), so the monorepo needs ONE
-# JDK rather than two. Verified: `./gradlew :app:assembleDebug` succeeds on 25
-# for both this app and hearqa-tv.
+# Dois JDKs, de propósito — ver `[tools]` abaixo. (O 25 vinha do backend Java,
+# apagado em 2026-12; ficou porque o `assembleDebug` já estava verificado nele.)
 #
 # Mise shims on PATH do NOT override Gradle's own JDK resolution, so JAVA_HOME
 # must be set explicitly when invoking gradlew:
