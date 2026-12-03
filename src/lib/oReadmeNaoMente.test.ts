@@ -46,7 +46,12 @@ test('TODO CAMINHO CITADO EXISTE', () => {
       // ⚠️ DIRETÓRIO DE BUILD NÃO EXISTE NUM CLONE LIMPO, e citá-lo no README
       // é correto — é para lá que o build escreve. Achado quando o repo foi
       // separado e testado isolado: `dist-web/` reprovava um texto certo.
-      .filter((c) => !/^(dist|dist-web|build|out|\.next|node_modules)\//.test(c)),
+      .filter((c) => !/^(dist|dist-web|build|out|\.next|node_modules)\//.test(c))
+      // ⚠️ ROTA DE URL NÃO É CAMINHO DE ARQUIVO. O README cita `/{locale}/portal/`
+      // para explicar o redirecionamento; começa com `/` e tem barra, mas não
+      // existe em disco — e reprová-lo seria o teste exigindo que a
+      // documentação mentisse sobre as rotas.
+      .filter((c) => !c.startsWith('/') && !c.includes('{')),
   );
   assert.ok(candidatos.size > 3, `precondition: li caminhos (${candidatos.size})`);
 
