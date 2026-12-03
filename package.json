@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "cap:sync": "npm run build:web && npx cap sync android",
     "cap:open": "npx cap open android",
-    "test:unit": "tsx --test \"src/**/*.test.ts\"",
+    "test:unit": "node scripts/check-offline-deps.mjs --check && tsx --test \"src/**/*.test.ts\"",
     "lint": "eslint .",
     "check-drift": "node scripts/check-shared-drift.mjs",
     "test:devices": "npm run build:web && node scripts/device-harness.mjs",
