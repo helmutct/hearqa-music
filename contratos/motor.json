@@ -1,0 +1,83 @@
+{
+  "_": "DERIVADO do código do motor por scripts/gera_contrato.py. Não edite à mão: o valor tem de sair do código que serve a requisição, senão a guarda vira enfeite.",
+  "mediaEnvelope": {
+    "obrigatorios": [
+      "adapter",
+      "id",
+      "kind",
+      "provider",
+      "src",
+      "title"
+    ],
+    "ondeNoMotor": "src/hearqa_ai/home/schemas.py",
+    "porQue": "Tudo que toca atravessa o fio como MediaEnvelope. Um cliente sem um destes campos quebra na reprodução, não na compilação."
+  },
+  "busca": {
+    "maxAlternatives": 5,
+    "ondeNoMotor": "src/hearqa_ai/home/schemas.py"
+  },
+  "voz": {
+    "rotas": [
+      "/ask",
+      "/understand"
+    ],
+    "verbos": [
+      "favorite",
+      "next",
+      "none",
+      "pause",
+      "play",
+      "previous",
+      "search",
+      "stop"
+    ],
+    "camposDoIntent": [
+      "addressed",
+      "artist",
+      "confidence",
+      "other_request",
+      "query",
+      "spoken_language",
+      "title",
+      "verb"
+    ],
+    "maxAudioBase64": 800000,
+    "exigeConta": false,
+    "ondeNoMotor": "src/hearqa_ai/voice/router.py",
+    "schemasObrigatorios": {
+      "VoiceAskRequest": [
+        "query"
+      ],
+      "VoiceAskResponse": [],
+      "VoiceIntent": [],
+      "VoiceUnderstandRequest": [
+        "audio_base64"
+      ],
+      "VoiceUnderstandResponse": [
+        "intent"
+      ]
+    }
+  },
+  "video": {
+    "rotas": [
+      "/analyze"
+    ],
+    "maxVideoBase64": 20971520,
+    "tiposAceitos": [
+      "video/mp4",
+      "video/quicktime",
+      "video/webm"
+    ],
+    "exigeConta": false,
+    "ondeNoMotor": "src/hearqa_ai/video/router.py",
+    "schemasObrigatorios": {
+      "VideoAnalyzeRequest": [
+        "video_base64"
+      ],
+      "VideoAnalyzeResponse": [
+        "answer",
+        "latency_ms"
+      ]
+    }
+  }
+}
