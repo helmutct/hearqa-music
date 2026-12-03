@@ -74,3 +74,21 @@ test('O GATE DE DEPENDÊNCIA ESTÁ LIGADO AO test:unit', () => {
     'o conferidor precisa rodar ANTES dos testes, senão ninguém o chama',
   );
 });
+
+test('a versão escolhida à mão não volta a flutuar', () => {
+  // ⚠️ `fake-indexeddb` está fixo em 6.2.6 SEM `^`, e isso é uma escolha
+  // medida: a 6.2.8 tinha 25 dias (sem folga) e a 6.2.6 tem 48.
+  //
+  // O circunflexo é o que desfaz a escolha EM SILÊNCIO: basta alguém rodar
+  // `npm install <outro-pacote>` para o npm resolver de novo dentro do range
+  // e subir para a mais nova. O pin não é preciosismo — é o que faz a decisão
+  // durar mais que a sessão em que foi tomada.
+  const pkg = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8'));
+  const v = pkg.devDependencies['fake-indexeddb'];
+  assert.ok(v, 'precondition: a dependência ainda existe');
+  assert.ok(
+    !v.startsWith('^') && !v.startsWith('~'),
+    `fake-indexeddb voltou a flutuar (${v}) — o npm pode subir para uma ` +
+      'versão recente demais para o espelho offline',
+  );
+});

@@ -29,6 +29,12 @@ Escolha versão com **mais de 45 dias**, e confira com
 `node scripts/check-offline-deps.mjs` (roda sem rede, e já faz parte do
 `npm run test:unit`).
 
+⚠️ **`fake-indexeddb` está fixado em `6.2.6` SEM circunflexo, de propósito.**
+A `6.2.8` tinha 25 dias quando isto foi escrito — fora da janela de risco, mas
+sem folga. A `6.2.6` tem 48. O `^` foi removido porque ele deixaria o npm
+voltar para a mais nova no próximo `npm install <outro-pacote>`, desfazendo a
+escolha em silêncio. Se for subir, confira a idade antes.
+
 ### 2. A voz não exige conta — e isso é propriedade de produto
 
 Medido: com `Depends(get_user_sub)` no motor, a rota POST /v1/voice/understand
