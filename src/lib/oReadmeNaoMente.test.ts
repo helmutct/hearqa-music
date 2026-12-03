@@ -42,7 +42,11 @@ test('TODO CAMINHO CITADO EXISTE', () => {
     brutos
       .flatMap((b) => b.split(/\s+/))
       .filter((c) => c.includes('/') || /\.(ts|tsx|mjs|json|md)$/.test(c))
-      .filter((c) => !c.startsWith('http') && !c.includes('(') && !c.includes('*')),
+      .filter((c) => !c.startsWith('http') && !c.includes('(') && !c.includes('*'))
+      // ⚠️ DIRETÓRIO DE BUILD NÃO EXISTE NUM CLONE LIMPO, e citá-lo no README
+      // é correto — é para lá que o build escreve. Achado quando o repo foi
+      // separado e testado isolado: `dist-web/` reprovava um texto certo.
+      .filter((c) => !/^(dist|dist-web|build|out|\.next|node_modules)\//.test(c)),
   );
   assert.ok(candidatos.size > 3, `precondition: li caminhos (${candidatos.size})`);
 
