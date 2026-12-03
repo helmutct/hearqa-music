@@ -29,11 +29,14 @@ Escolha versão com **mais de 45 dias**, e confira com
 `node scripts/check-offline-deps.mjs` (roda sem rede, e já faz parte do
 `npm run test:unit`).
 
-⚠️ **`fake-indexeddb` está fixado em `6.2.6` SEM circunflexo, de propósito.**
-A `6.2.8` tinha 25 dias quando isto foi escrito — fora da janela de risco, mas
-sem folga. A `6.2.6` tem 48. O `^` foi removido porque ele deixaria o npm
-voltar para a mais nova no próximo `npm install <outro-pacote>`, desfazendo a
-escolha em silêncio. Se for subir, confira a idade antes.
+⚠️ **Toda dependência direta é fixada em versão EXATA, sem `^` nem `~`.** O
+lockfile já torna o `npm ci` determinístico; o que o range muda é o dia em que
+alguém resolve de novo — `npm install <outro-pacote>` sobe dentro do `^` e
+pode trazer versão recente demais, desfazendo em silêncio uma escolha medida.
+Um teste falha se um `^` voltar.
+
+O caso que levou a essa regra: `fake-indexeddb` estava em `^6.2.8`, versão com
+25 dias — fora da janela de risco, mas sem folga. Hoje está em `6.2.6`, com 48.
 
 ### 2. A voz não exige conta — e isso é propriedade de produto
 

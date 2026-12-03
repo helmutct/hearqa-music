@@ -75,20 +75,30 @@ test('O GATE DE DEPENDÊNCIA ESTÁ LIGADO AO test:unit', () => {
   );
 });
 
-test('a versão escolhida à mão não volta a flutuar', () => {
-  // ⚠️ `fake-indexeddb` está fixo em 6.2.6 SEM `^`, e isso é uma escolha
-  // medida: a 6.2.8 tinha 25 dias (sem folga) e a 6.2.6 tem 48.
+test('NENHUMA DEPENDÊNCIA FLUTUA', () => {
+  // ⚠️ TODA dependência direta é fixada em versão EXATA, sem `^` nem `~`.
   //
-  // O circunflexo é o que desfaz a escolha EM SILÊNCIO: basta alguém rodar
-  // `npm install <outro-pacote>` para o npm resolver de novo dentro do range
-  // e subir para a mais nova. O pin não é preciosismo — é o que faz a decisão
-  // durar mais que a sessão em que foi tomada.
+  // O lockfile já torna o `npm ci` determinístico, então o range não muda a
+  // instalação do dia a dia. O que ele muda é o DIA EM QUE ALGUÉM RESOLVE DE
+  // NOVO: aí o npm sobe dentro do range e pode trazer uma versão recente
+  // demais para o espelho offline — desfazendo em silêncio uma escolha que
+  // foi medida.
+  //
+  // Caso concreto: `fake-indexeddb` estava em `^6.2.8`, versão com 25 dias.
+  // Hoje está em `6.2.6`, com 48. Sem o pin, o circunflexo desfaria isso na
+  // próxima vez que alguém instalasse qualquer outro pacote.
   const pkg = JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8'));
-  const v = pkg.devDependencies['fake-indexeddb'];
-  assert.ok(v, 'precondition: a dependência ainda existe');
-  assert.ok(
-    !v.startsWith('^') && !v.startsWith('~'),
-    `fake-indexeddb voltou a flutuar (${v}) — o npm pode subir para uma ` +
-      'versão recente demais para o espelho offline',
+  const flutuando = [];
+  for (const sec of ['dependencies', 'devDependencies']) {
+    for (const [nome, faixa] of Object.entries(pkg[sec] ?? {})) {
+      if (typeof faixa === 'string' && /^[\^~]/.test(faixa)) {
+        flutuando.push(`${nome}: ${faixa}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    flutuando,
+    [],
+    'estas dependências podem subir sozinhas num resolve — fixe a versão exata',
   );
 });
